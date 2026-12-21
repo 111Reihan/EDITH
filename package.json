@@ -9,6 +9,12 @@
   "engines": {
     "node": ">=22"
   },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true
+  },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "typecheck": "tsc --noEmit",

@@ -32,3 +32,11 @@ Append-only audit trail. Entries record only work actually performed and checks 
 - **Verified:** npm registry says ESLint 10.17.0 supports Node `>=24` (also Node 20.19 and 22.13+) and `typescript-eslint` 8.77.0 accepts ESLint 10. `npm.cmd ci` reported 0 vulnerabilities. After the upgrade, typecheck, lint, format check, 3 tests, coverage tests (3 passed), build and compiled CLI help/version smoke all passed.
 - **Not verified:** GitHub Actions and SonarQube Cloud still need a remote run; the token was not provided or used.
 - **Next:** Hold at phase 1 until those remote gates are run; phase 2 onward remains Sonar-only.
+
+## 2026-12-22T03.14.15+05:30 — Pin workflow actions and disable install scripts
+
+- **Changed:** Pinned every GitHub Action to the SHA of its verified release tag: checkout `11bd71901bbe5b1630ceea73d27597364c9af683` (`v4.2.2`), setup-node `49933ea5288caeca8642d1e84afbd3f7d6820020` (`v4.4.0`), and Sonar scan `fd88b7d7ccbaefd23d8f36f73b59db7a3d246602` (`v6.0.0`). Both CI `npm ci` commands now use `--ignore-scripts`, followed by their own `npm rebuild better-sqlite3` step. Added the native dependency and a version-pinned allowScripts approval for `better-sqlite3@13.2.0` only.
+- **Why:** Resolve the reported Sonar new-code security findings without suppressing rules or weakening the quality gate, while allowing only the required native build script.
+- **Verified:** Official tag refs were read with `git ls-remote` against `actions/checkout`, `actions/setup-node`, and `SonarSource/sonarqube-scan-action`. `npm ci --ignore-scripts` completed with 0 vulnerabilities; `npm rebuild better-sqlite3` succeeded; an in-memory `SELECT 1` verified the native binding. `npm run format:check`, typecheck, lint, `npm test` (3 passed), coverage tests (3 passed), and build passed.
+- **Not verified:** GitHub Actions/SonarCloud has not been rerun; `gh` is not installed, so CI logs/status are unavailable. The original Sonar findings are based on the user's issue details, not a CLI-read log. Do not claim the remote gate passed until the commit is pushed and CI finishes.
+- **Next:** Push commit `fix(ci): pin actions and ignore install scripts` and confirm CI/Sonar results before marking the failure resolved.
