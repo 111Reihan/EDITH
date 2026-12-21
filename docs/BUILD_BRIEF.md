@@ -2,6 +2,8 @@
 
 Lead engineer brief for the WeMakeDevs Night Shift hackathon. Ship production-quality work: no placeholders, stubs represented as complete, TODO-later delivered paths, or faked results. Diagnose hard parts, try real alternatives, and record limits. Hard deadline: **Wed 23 Dec 2026, 11:59 PM IST**; the unattended six-hour run must finish and be logged before then.
 
+> **Scope amendment from the user (2026-12-22):** Phases 2–6 are limited to SonarQube Cloud issues. Flaky/failing-test detection and outdated-dependency scanning/upgrades are excluded from this build. This amendment overrides conflicting details below.
+
 ## Working rules
 
 1. Read before building. Read the Future AGI Omega README, examples and API, plus Tirion headless help/docs. Do not invent APIs. Record exact commands, flags, signatures and versions in `docs/INTEGRATION_NOTES.md`.
@@ -30,13 +32,13 @@ Lead engineer brief for the WeMakeDevs Night Shift hackathon. Ship production-qu
 
 One chore: overnight repository maintenance on one target repository. Scan actionable work, fix on isolated branches using Tirion, verify each fix, and deliver a Morning Report with draft PRs for human approval.
 
-Work item order (finish first two before third): (1) SonarQube Cloud bugs/code smells/vulnerabilities; (2) detect flaky/failing/stable tests by N suite reruns; (3) `npm outdated`, one dependency at a time with tests. Out of scope: dashboards, auto-merge, multi-repo and multi-language. CLI plus Markdown/HTML report is enough.
+In scope: SonarQube Cloud bugs, code smells and vulnerabilities. Flaky/failing-test detection and dependency upgrades are excluded. Also out of scope: dashboards, auto-merge, multi-repo and multi-language. CLI plus Markdown/HTML report is enough.
 
-Ship `fixtures/demo-target/`, a small deliberately imperfect TypeScript project with Sonar-detectable seeded issues, one flaky test, one outdated dependency and a genuinely passing baseline suite. CLI accepts `--target <path-or-git-url>`.
+Ship `fixtures/demo-target/`, a small deliberately imperfect TypeScript project with Sonar-detectable seeded issues and a genuinely passing baseline suite. Do not seed flaky tests or outdated dependencies. CLI accepts `--target <path-or-git-url>`.
 
 ## Stack and layout
 
-TypeScript, Node ≥22, **choose pnpm or npm and record it**, Vitest, ESLint+Prettier, Zod, SQLite via `better-sqlite3`, pino JSONL; no unnecessary dependencies.
+TypeScript, Node ≥22, **npm** (selected and recorded), Vitest, ESLint+Prettier, Zod, SQLite via `better-sqlite3`, pino JSONL; no unnecessary dependencies.
 
 Create exactly this layout (any adjustment needs a DEVLOG note):
 
@@ -62,13 +64,13 @@ sonar-project.properties
 
 ## Agents and workflow
 
-| Agent | Responsibility | Writes code? |
-|---|---|---|
-| Orchestrator (Omega) | Workflow graph, queue, retries, checkpoints, resume | No |
-| Scout | Scan Sonar, flaky tests, outdated deps; deduplicated/prioritized `WorkItem`s | No |
-| Smith | One work item, branch `edith/<id>`, run Tirion headless to fix | Through Tirion |
-| Verifier | Independent context; build/lint/tests (×N for flaky), changed-code Sonar, diff-size/safety; accept or reject with reasons | No |
-| Scribe | Morning Report from DB and logs | No |
+| Agent                | Responsibility                                                                                             | Writes code?   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- | -------------- |
+| Orchestrator (Omega) | Workflow graph, queue, retries, checkpoints, resume                                                        | No             |
+| Scout                | Scan Sonar issues only; emit deduplicated/prioritized `WorkItem`s                                          | No             |
+| Smith                | One work item, branch `edith/<id>`, run Tirion headless to fix                                             | Through Tirion |
+| Verifier             | Independent context; build/lint/tests, changed-code Sonar, diff-size/safety; accept or reject with reasons | No             |
+| Scribe               | Morning Report from DB and logs                                                                            | No             |
 
 Verifier must be a separate role/context from Smith. Rejections return to Smith with reasons, max three attempts; then `needs-human`.
 
@@ -82,7 +84,7 @@ On start, load incomplete runs and resume after last completed task step. If int
 
 ## Safety
 
-Only `edith/*` branches in separate Git worktrees, never touch `main`; draft PR allowed, human merge only. Verifier-enforced policy: path allowlist (disallow `.github/`, `.env*`, CI secrets; lockfile edits only for dependency work); default 300 changed-line task limit, configurable; secret scan via Sonar CLI if available else regex+entropy; reject added network calls in tests, disabled tests, introduced `skip`/`only`/`@ts-ignore`, lowered Sonar/lint thresholds. Deleting/skipping flaky tests is automatic rejection. Human approval for major dependency bumps, over-limit files and any policy finding. Child processes receive argument arrays, timeouts and scrubbed environments.
+Only `edith/*` branches in separate Git worktrees, never touch `main`; draft PR allowed, human merge only. Verifier-enforced policy: path allowlist (disallow `.github/`, `.env*`, CI secrets and lockfile changes); default 300 changed-line task limit, configurable; secret scan via Sonar CLI if available else regex+entropy; reject added network calls in tests, disabled tests, introduced `skip`/`only`/`@ts-ignore`, lowered Sonar/lint thresholds. Human approval for over-limit files and any policy finding. Child processes receive argument arrays, timeouts and scrubbed environments.
 
 ## Observability
 
@@ -96,7 +98,7 @@ Thin/mockable adapters: (a) Omega real agent definitions/workflow/checkpoint per
 
 ## Morning Report
 
-Scribe generates `runs/<runId>/MORNING_REPORT.md` and `.html`: headline counts; accepted fixes with branch/diff/test/Sonar evidence; rejected attempts/reasons; human-needed items; flaky pass rates before/after; Sonar before/after; restart timeline; next actions; PR links. Readable in two minutes.
+Scribe generates `runs/<runId>/MORNING_REPORT.md` and `.html`: headline counts; accepted fixes with branch/diff/test/Sonar evidence; rejected attempts/reasons; human-needed items; Sonar issues before/after; restart timeline; next actions; PR links. Readable in two minutes.
 
 ## Testing and CI
 
@@ -104,18 +106,18 @@ Build tests alongside implementation. Unit tests: state transitions, idempotency
 
 ## Phase gates
 
-| # | Phase | Gate |
-|---|---|---|
-| 1 | Bootstrap: TS/lint/tests/CI/Sonar config/README skeleton/DEVLOG/integration notes after reading Omega/Tirion | CI green; Sonar gate on main |
-| 2 | Contracts, SQLite state machine/checkpoints and unit tests | tests pass, coverage met |
-| 3 | Git/Sonar/Tirion/Omega adapters and stubs/contracts | each adapter tested; one real service call each in DEVLOG |
-| 4 | Scout + demo fixture | all seeded items found, deduped/prioritized, repeat scan adds none |
-| 5 | Smith + Verifier + safety + retry | one real accepted fix; one bad fix correctly rejected |
-| 6 | Omega orchestration, resume, leases, shutdown, budgets | crash/resume e2e at every boundary |
-| 7 | Observability, Morning Report, log verifier | report from real run; verifier works |
-| 8 | Hardening, fallback, limits, failure injection/security, fix EDITH Sonar issues | green gate, no blocker/critical |
-| 9 | Start six-hour soak | log verifies ≥6h |
-| 10 | README/RUNBOOK/ARCHITECTURE Mermaid/demo/video/feedback/submit | Section 1 checklist complete |
+| #   | Phase                                                                                                        | Gate                                                               |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| 1   | Bootstrap: TS/lint/tests/CI/Sonar config/README skeleton/DEVLOG/integration notes after reading Omega/Tirion | CI green; Sonar gate on main                                       |
+| 2   | Contracts, SQLite state machine/checkpoints and unit tests                                                   | tests pass, coverage met                                           |
+| 3   | Git/Sonar/Tirion/Omega adapters and stubs/contracts                                                          | each adapter tested; one real service call each in DEVLOG          |
+| 4   | Scout + demo fixture                                                                                         | all seeded items found, deduped/prioritized, repeat scan adds none |
+| 5   | Smith + Verifier + safety + retry                                                                            | one real accepted fix; one bad fix correctly rejected              |
+| 6   | Omega orchestration, resume, leases, shutdown, budgets                                                       | crash/resume e2e at every boundary                                 |
+| 7   | Observability, Morning Report, log verifier                                                                  | report from real run; verifier works                               |
+| 8   | Hardening, fallback, limits, failure injection/security, fix EDITH Sonar issues                              | green gate, no blocker/critical                                    |
+| 9   | Start six-hour soak                                                                                          | log verifies ≥6h                                                   |
+| 10  | README/RUNBOOK/ARCHITECTURE Mermaid/demo/video/feedback/submit                                               | Section 1 checklist complete                                       |
 
 ## Timeline (IST)
 
