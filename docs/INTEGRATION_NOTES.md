@@ -43,8 +43,9 @@ Verified Omega API behavior from the workflow docs/example:
 
 - Workspace started with only `README.md` containing `# EDITH`; no package manifest, CI config, source, tests, Sonar config, or docs existed in the observed tree. Therefore there is no existing build/lint/test command to run and no CI/Sonar project or gate result to report.
 - The requested phase-1 gate is **not passed**: no project bootstrap, CI execution, SonarQube Cloud linkage, or passing `main` gate was evidenced. No credentials were sought or used.
-- Assumption to resolve by implementation: use npm because the requested completion command is `npm test` and npm is installed; keep Omega as a version-pinned dependency after its API and platform support have been confirmed. This is not yet a decision recorded as final.
-- Remaining before phase 1 can pass: choose package manager, bootstrap files, install dependencies, create CI/Sonar configuration, obtain/confirm Sonar project linkage, run checks and record actual outcomes. Then phase 2: implement Zod inter-agent contracts, SQLite schema/migrations/repositories, transactionally validated task-state transitions, checkpoint/idempotency API, and unit tests including legal/illegal transitions, no-op replay and durability/error cases; measure required ≥80% line coverage across state/safety/orchestrator once those modules exist.
+- Package manager decision: **npm**, because the requested completion command is `npm test` and npm 12.0.2 is installed. Omega remains unpinned until its API and platform support are confirmed against the chosen release.
+- User supplied SonarQube Cloud organization `111reihan` and project key `111Reihan_EDITH` (the angle brackets in the answer are treated as delimiters). These identifiers have not been validated against SonarQube Cloud; no scan has run and no token was requested.
+- Remaining before phase 1 can pass: bootstrap files, install dependencies, create/enable CI and Sonar configuration, provide `SONAR_TOKEN` through GitHub repository secrets, run checks and record actual outcomes. Then phase 2: implement Zod inter-agent contracts, SQLite schema/migrations/repositories, transactionally validated task-state transitions, checkpoint/idempotency API, and unit tests including legal/illegal transitions, no-op replay and durability/error cases; measure required ≥80% line coverage across state/safety/orchestrator once those modules exist.
 
 ## Commands and outputs
 
@@ -65,8 +66,10 @@ tirion help headless
 headless --prompt runs and JSONL output
 (exit 0)
 
-git status --short --branch
+git status --short --branch (initial inspection)
 ## main...origin/main
+
+Current branch after initial documentation commit: `docs/build-brief`; commit `766a2e8` (documentation only).
 ```
 
 The docs source content was retrieved on 2026-12-21. No external citations are represented as local runtime evidence.
