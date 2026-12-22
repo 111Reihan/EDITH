@@ -23,13 +23,24 @@ export function cliOutput(args: readonly string[]): string {
   throw new Error("Unsupported arguments. Use --help for available commands.");
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+export function runCli(
+  args: readonly string[],
+  writeStdout: (text: string) => void = (text) => {
+    process.stdout.write(text);
+  },
+  writeStderr: (text: string) => void = (text) => {
+    process.stderr.write(text);
+  },
+): number {
   try {
-    process.stdout.write(`${cliOutput(process.argv.slice(2))}\n`);
+    writeStdout(`${cliOutput(args)}\n`);
+    return 0;
   } catch (error) {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`,
-    );
-    process.exitCode = 2;
+    writeStderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 2;
   }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  process.exitCode = runCli(process.argv.slice(2));
 }

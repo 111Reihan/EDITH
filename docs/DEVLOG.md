@@ -40,3 +40,11 @@ Append-only audit trail. Entries record only work actually performed and checks 
 - **Verified:** Official tag refs were read with `git ls-remote` against `actions/checkout`, `actions/setup-node`, and `SonarSource/sonarqube-scan-action`. `npm ci --ignore-scripts` completed with 0 vulnerabilities; `npm rebuild better-sqlite3` succeeded; an in-memory `SELECT 1` verified the native binding. `npm run format:check`, typecheck, lint, `npm test` (3 passed), coverage tests (3 passed), and build passed.
 - **Not verified:** GitHub Actions/SonarCloud has not been rerun; `gh` is not installed, so CI logs/status are unavailable. The original Sonar findings are based on the user's issue details, not a CLI-read log. Do not claim the remote gate passed until the commit is pushed and CI finishes.
 - **Next:** Push commit `fix(ci): pin actions and ignore install scripts` and confirm CI/Sonar results before marking the failure resolved.
+
+## 2026-12-22T13.10.56+05:30 — Emit LCOV and cover CLI execution paths
+
+- **Changed:** Configured Vitest to write both text and LCOV reports under `coverage/`; added `sonar.exclusions` only for generated `dist`/`coverage` artifacts, keeping all `src` files in analysis; refactored CLI execution behind `runCli` and added tests for the real default stdout/stderr writer paths.
+- **Why:** Sonar was receiving no LCOV report, and the newly added CLI execution/error code was not covered by tests. No source file was excluded.
+- **Verified:** `npm run test:coverage` passed 7 tests and reported 93.33% lines, 88.23% branches, 100% functions. `coverage/lcov.info` exists; it reports `SF:src\\cli.ts`, `LF:15`, `LH:14`, `BRF:17`, `BRH:15` (the SF path is relative to repo root; CI runs on Linux). `npm ci --ignore-scripts` reported 0 vulnerabilities; `npm rebuild better-sqlite3` and an in-memory SQLite `SELECT 1` passed. Typecheck, lint, format check and build passed.
+- **Not verified:** Remote SonarQube Cloud coverage on PR #1; the CI run was not queried because `gh` is unavailable. The local coverage result is not a claim that the Sonar gate passed.
+- **Next:** Commit as `fix(ci): report test coverage to Sonar`; push only when ready and verify Sonar's new-code coverage result.
